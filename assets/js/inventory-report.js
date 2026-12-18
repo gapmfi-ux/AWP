@@ -126,9 +126,9 @@ function switchInventoryTab(tabName) {
   if (usageControls) usageControls.style.display = 'none';
   if (inventoryControls) inventoryControls.style.display = 'none';
 
-  if (tabName === 'purchaseReport') {
-    if (purchaseControls) purchaseControls.style.display = 'flex';
-    loadPurchaseReport();
+   if (tabName === 'purchaseReport') {
+  if (purchaseControls) purchaseControls.style.display = 'flex';
+  loadInventoryPurchaseReport();
   } else if (tabName === 'usageReport') {
     if (usageControls) usageControls.style.display = 'flex';
     loadUsageReport();
@@ -141,8 +141,7 @@ function switchInventoryTab(tabName) {
 // ============================================
 // REPORT LOADING FUNCTIONS
 // ============================================
-
-function loadPurchaseReport() {
+function loadInventoryPurchaseReport() {
   const fromDateInput = document.getElementById('purchaseFromDate');
   const toDateInput = document.getElementById('purchaseToDate');
   
@@ -849,7 +848,7 @@ function showInventoryLoadingModal(message) {
 
 window.initInventoryReportModule = initInventoryReportModule;
 window.switchInventoryTab = switchInventoryTab;
-window.loadPurchaseReport = loadPurchaseReport;
+window.loadInventoryPurchaseReport = loadInventoryPurchaseReport;
 window.loadUsageReport = loadUsageReport;
 window.loadInventoryList = loadInventoryList;
 window.openInventoryActionDropdown = openInventoryActionDropdown;
