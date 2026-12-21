@@ -402,7 +402,7 @@ function renderInventoryListTable(data) {
       const inventoryCode = String(row.inventoryCode || '').trim();
       const categoryName = String(row.categoryName || '').trim();
       const description = String(row.description || '').trim();
-      const quantity = parseInt(row.quantity) || 0;
+      const quantity = Number(row.quantity) || 0;
       const unitCost = parseFloat(row.unitCost) || 0;
       const totalCost = quantity * unitCost;
       
