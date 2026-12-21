@@ -197,85 +197,95 @@ function submitNewInventory() {
   let categoryCode, categoryName, categoryDescription;
 
   if (categoryValue === 'add-new') {
-    categoryName = document.getElementById('categoryName').value;
-    categoryCode = document.getElementById('categoryCode').value;
-    categoryDescription = document.getElementById('categoryDescription').value;
+    categoryName = document.getElementById('categoryName').value.trim();
+    categoryCode = document.getElementById('categoryCode').value.trim();
+    categoryDescription =
+      document.getElementById('categoryDescription').value.trim();
 
     if (!categoryName || !categoryCode) {
-      showInventoryMessage('Please fill in all category fields', 'error');
+      showInventoryMessage('Please complete the category details.', 'error');
       return;
     }
   } else if (categoryValue) {
     categoryCode = categoryValue;
-    categoryName = categorySelect.options[categorySelect.selectedIndex].text.split('(')[0].trim();
+    categoryName =
+      categorySelect.options[categorySelect.selectedIndex].text
+        .replace(/\s*\([^)]*\)\s*$/, '')
+        .trim();
     categoryDescription = '';
   } else {
-    showInventoryMessage('Please select a category', 'error');
+    showInventoryMessage('Please select a category.', 'error');
     return;
   }
 
-  const totalCost = document.getElementById('newTotalCost').value;
-  const quantity = document.getElementById('newQuantity').value;
-  const unitPrice = document.getElementById('newUnitPrice').value;
-  const dateOfPurchase = document.getElementById('newDateOfPurchase').value;
+  const totalCost = Number(
+    document.getElementById('newTotalCost').value
+  );
+  const quantity = Number(
+    document.getElementById('newQuantity').value
+  );
+  const dateOfPurchase =
+    document.getElementById('newDateOfPurchase').value;
 
-  if (!totalCost || !quantity || !dateOfPurchase) {
-    showInventoryMessage('Please fill in all required fields', 'error');
+  if (
+    !Number.isFinite(totalCost) || totalCost <= 0 ||
+    !Number.isFinite(quantity) || quantity <= 0 ||
+    !dateOfPurchase
+  ) {
+    showInventoryMessage(
+      'Enter a valid total cost, quantity and purchase date.',
+      'error'
+    );
     return;
   }
 
-  showInventoryLoadingModal('Adding Inventory...');
+  if (!API || typeof API.addNewInventory !== 'function') {
+    showInventoryMessage('Inventory API is unavailable.', 'error');
+    return;
+  }
 
   const formData = {
-    categoryCode: categoryCode,
-    categoryName: categoryName,
-    categoryDescription: categoryDescription || '',
-    totalCost: parseFloat(totalCost),
-    quantity: parseInt(quantity),
-    unitPrice: parseFloat(unitPrice),
-    dateOfPurchase: dateOfPurchase
+    categoryCode,
+    categoryName,
+    categoryDescription,
+    totalCost,
+    quantity,
+    // Compatibility only. The server must recalculate this value.
+    unitPrice: Number((totalCost / quantity).toFixed(6)),
+    dateOfPurchase
   };
 
-  console.log('Submitting form data via API:', formData);
+  showInventoryLoadingModal('Adding inventory...');
 
-  if (typeof API === 'undefined' || !API) {
-    hideInventoryLoadingModal();
-    showInventoryMessage('API not available', 'error');
-    return;
-  }
-
-  // Use API wrapper
   API.addNewInventory(formData)
     .then(function(response) {
-      console.log('Success response:', response);
       hideInventoryLoadingModal();
-      
-      if (response && response.success) {
-        let message = '✓ Inventory Added Successfully\n\n';
-        message += 'Code: ' + response.fullCode + '\n';
-        message += 'Category: ' + categoryName + '\n';
-        message += 'Quantity: ' + quantity;
-        
-        if (response.wasMerged) {
-          message = '✓ ' + response.fullCode + ' Restocked\n\n';
-          message += 'Category: ' + categoryName + '\n';
-          message += 'Additional Qty: ' + quantity;
-        }
-        
-        showSuccessModal(message, function() {
-          resetInventoryForm();
-        });
-      } else {
-        showInventoryMessage('Error adding inventory: ' + (response?.error || 'Unknown error'), 'error');
+
+      if (!response || !response.success) {
+        showInventoryMessage(
+          response?.error || 'Unable to record purchase.',
+          'error'
+        );
+        return;
       }
+
+      const message =
+        'Inventory purchase recorded successfully.\n\n' +
+        'Code: ' + response.fullCode + '\n' +
+        'Category: ' + categoryName + '\n' +
+        'Quantity: ' + quantity +
+        (response.wasMerged ? '\nExisting batch restocked.' : '');
+
+      showSuccessModal(message, resetInventoryForm);
     })
     .catch(function(error) {
-      console.error('Error submitting inventory:', error);
       hideInventoryLoadingModal();
-      showInventoryMessage('Error adding inventory: ' + (error.message || error), 'error');
+      showInventoryMessage(
+        'Error recording purchase: ' + (error.message || error),
+        'error'
+      );
     });
 }
-
 // ============================================
 // RESET FORM
 // ============================================
