@@ -445,37 +445,51 @@ function renderInventoryListTable(data) {
 // ACTION DROPDOWN
 // ============================================
 
-function openInventoryActionDropdown(event, inventoryCode, categoryName, description, mainCode, subCode, quantity, unitCost) {
+function openInventoryActionDropdown(
+  event,
+  inventoryCode,
+  categoryName,
+  description,
+  mainCode,
+  subCode,
+  quantity,
+  unitCost
+) {
   closeInventoryActionDropdown();
-  
+
   const button = event.target.closest('button');
   if (!button) return;
-  
+
   const rect = button.getBoundingClientRect();
   const portal = document.getElementById('inventoryActionPortal');
-  
+
   if (!portal) return;
-  
+
   portal.innerHTML = `
     <div class="action-dropdown-content">
-      <button class="dropdown-item" onclick="openUsageModal('${escapeHtml(inventoryCode)}', '${escapeHtml(categoryName)}', '${escapeHtml(description)}', '${escapeHtml(mainCode)}', '${subCode}', '${quantity}', '${unitCost}')">
+      <button class="dropdown-item"
+        onclick="openUsageModal(
+          '${escapeHtml(inventoryCode)}',
+          '${escapeHtml(categoryName)}',
+          '${escapeHtml(description)}',
+          '${escapeHtml(mainCode)}',
+          '${subCode}',
+          '${quantity}',
+          '${unitCost}'
+        )">
         <i class="fas fa-box-open"></i> Record Usage
-      </button>
-      <button class="dropdown-item" onclick="removeInventoryItem('${escapeHtml(inventoryCode)}', '${escapeHtml(categoryName)}')">
-        <i class="fas fa-trash-alt"></i> Remove
       </button>
     </div>
   `;
-  
+
   portal.style.display = 'block';
   portal.style.position = 'fixed';
-  portal.style.top = (rect.bottom + window.scrollY) + 'px';
-  portal.style.left = (rect.left + window.scrollX) + 'px';
-  
+  portal.style.top = rect.bottom + 'px';
+  portal.style.left = rect.left + 'px';
+
   inventoryPortalOpen = true;
   event.stopPropagation();
 }
-
 function closeInventoryActionDropdown() {
   const portal = document.getElementById('inventoryActionPortal');
   if (portal) {
@@ -485,82 +499,168 @@ function closeInventoryActionDropdown() {
   inventoryPortalOpen = false;
 }
 
+
 // ============================================
-// USAGE MODAL
+// USAGE MODAL - FIFO VERSION
 // ============================================
 
-function openUsageModal(inventoryCode, categoryName, description, mainCode, subCode, quantity, unitCost) {
+function openUsageModal(
+  inventoryCode,
+  categoryName,
+  description,
+  mainCode,
+  subCode,
+  quantity,
+  unitCost
+) {
   closeInventoryActionDropdown();
-  
+
   currentUsageItem = {
     code: inventoryCode,
     mainCode: mainCode,
-    subCode: parseInt(subCode),
+    subCode: Number(subCode),
     name: categoryName,
     description: description,
-    quantity: parseInt(quantity),
-    unitCost: parseFloat(unitCost)
+    quantity: Number(quantity),
+    unitCost: Number(unitCost)
   };
 
-  document.getElementById('usageItemCode').textContent = inventoryCode;
-  document.getElementById('usageItemName').textContent = categoryName;
-  document.getElementById('usageItemDescription').textContent = description || 'N/A';
-  document.getElementById('usageItemQuantity').textContent = quantity;
-  document.getElementById('usageItemUnitCost').textContent = formatCurrency(unitCost);
-  document.getElementById('usageCostUnitPrice').textContent = formatCurrency(unitCost);
-  
-  const quantityInput = document.getElementById('quantityUsedInput');
+  document.getElementById('usageItemCode').textContent =
+    inventoryCode;
+
+  document.getElementById('usageItemName').textContent =
+    categoryName;
+
+  document.getElementById('usageItemDescription').textContent =
+    description || 'N/A';
+
+  document.getElementById('usageItemQuantity').textContent =
+    quantity;
+
+  document.getElementById('usageItemUnitCost').textContent =
+    formatCurrency(unitCost);
+
+  document.getElementById('usageCostUnitPrice').textContent =
+    'FIFO costing';
+
+  const quantityInput =
+    document.getElementById('quantityUsedInput');
+
   if (quantityInput) {
     quantityInput.value = '';
     quantityInput.max = quantity;
-    quantityInput.removeEventListener('input', calculateUsageCost);
-    quantityInput.addEventListener('input', calculateUsageCost);
+    quantityInput.min = '0.000001';
+    quantityInput.step = 'any';
+
+    quantityInput.removeEventListener(
+      'input',
+      calculateUsageCost
+    );
+
+    quantityInput.addEventListener(
+      'input',
+      calculateUsageCost
+    );
   }
 
-  document.getElementById('usageCostDisplay').textContent = '0.00';
+  document.getElementById('usageCostDisplay').textContent =
+    'Calculated by FIFO';
+
   document.getElementById('usageModal').style.display = 'flex';
 }
 
+
+// ============================================
+// CLOSE USAGE MODAL
+// ============================================
+
 function closeUsageModal() {
   const modal = document.getElementById('usageModal');
-  if (modal) modal.style.display = 'none';
-  
+
+  if (modal) {
+    modal.style.display = 'none';
+  }
+
   const input = document.getElementById('quantityUsedInput');
+
   if (input) {
     input.removeEventListener('input', calculateUsageCost);
+    input.value = '';
   }
+
   currentUsageItem = null;
 }
+
+
+// ============================================
+// FIFO COST PREVIEW
+// This is an estimate only.
+// The server calculates the actual FIFO cost.
+// ============================================
 
 function calculateUsageCost() {
   if (!currentUsageItem) return;
 
-  const quantityUsed = parseInt(document.getElementById('quantityUsedInput').value) || 0;
-  const usageCost = quantityUsed * currentUsageItem.unitCost;
-  
-  document.getElementById('usageCostDisplay').textContent = formatCurrency(usageCost);
+  const input = document.getElementById('quantityUsedInput');
+
+  const quantityUsed = Number(input.value) || 0;
+
+  // Indicative estimate only; not the accounting value.
+  const estimatedCost =
+    quantityUsed * currentUsageItem.unitCost;
+
+  document.getElementById('usageCostDisplay').textContent =
+    quantityUsed > 0
+      ? 'Estimated: ' + formatCurrency(estimatedCost)
+      : 'Calculated by FIFO';
 }
+
+
+// ============================================
+// SUBMIT USAGE RECORD
+// Server calculates actual FIFO allocations
+// ============================================
 
 function submitUsageRecord() {
   if (!currentUsageItem) return;
 
-  const quantityInput = document.getElementById('quantityUsedInput');
-  const quantityUsed = parseInt(quantityInput.value);
+  const quantityInput =
+    document.getElementById('quantityUsedInput');
 
-  if (!quantityUsed || quantityUsed <= 0) {
-    showInventoryMessage('Please enter a valid quantity', 'error');
+  const quantityUsed = Number(quantityInput.value);
+
+  if (
+    !Number.isFinite(quantityUsed) ||
+    quantityUsed <= 0
+  ) {
+    showInventoryMessage(
+      'Please enter a valid usage quantity.',
+      'error'
+    );
     return;
   }
 
   if (quantityUsed > currentUsageItem.quantity) {
-    showInventoryMessage(`Cannot use more than available quantity (${currentUsageItem.quantity})`, 'error');
+    showInventoryMessage(
+      'Cannot use more than the available quantity (' +
+      currentUsageItem.quantity + ').',
+      'error'
+    );
     return;
   }
 
-  // Show loading modal with "Recording usage..." message
-  showRecordingUsageLoading();
+  // Prevent accidental duplicate submissions.
+  const submitButton = document.querySelector(
+    '#usageModal button[type="submit"]'
+  );
 
-  const usageCost = quantityUsed * currentUsageItem.unitCost;
+  if (submitButton && submitButton.disabled) return;
+
+  if (submitButton) {
+    submitButton.disabled = true;
+  }
+
+  showRecordingUsageLoading();
 
   const formData = {
     inventoryCode: currentUsageItem.code,
@@ -569,143 +669,249 @@ function submitUsageRecord() {
     categoryName: currentUsageItem.name,
     description: currentUsageItem.description,
     quantityUsed: quantityUsed,
-    unitCost: currentUsageItem.unitCost,
-    usageCost: usageCost,
     dateUsed: new Date().toISOString().split('T')[0]
+
+    // IMPORTANT:
+    // Do not send unitCost.
+    // Do not send usageCost.
+    // The server must calculate both from FIFO batches.
   };
 
-  console.log('Recording usage:', formData);
+  console.log('Submitting FIFO usage:', formData);
 
   google.script.run
     .withSuccessHandler(function(response) {
-      console.log('Usage recorded:', response);
       hideInventoryLoadingModal();
+
+      if (submitButton) {
+        submitButton.disabled = false;
+      }
+
+      console.log('FIFO usage response:', response);
+
       if (response && response.success) {
         closeUsageModal();
-        
-        const message = '✓ Usage Recorded Successfully\n\n' +
-                       'Code: ' + response.inventoryCode + '\n' +
-                       'Category: ' + response.categoryName + '\n' +
-                       'Quantity Used: ' + response.quantityUsed;
-        
+
+        let message =
+          'Usage Recorded Successfully\n\n' +
+          'Code: ' + response.inventoryCode + '\n' +
+          'Category: ' + response.categoryName + '\n' +
+          'Quantity Used: ' + response.quantityUsed;
+
+        if (response.usageCost !== undefined) {
+          message +=
+            '\nFIFO Issue Cost: ' +
+            formatCurrency(response.usageCost);
+        }
+
+        if (response.allocations) {
+          message +=
+            '\nFIFO batches consumed: ' +
+            response.allocations.length;
+        }
+
         showSuccessModalUsage(message, function() {
           loadInventoryList();
         });
+
       } else {
-        showInventoryMessage('⚠ ' + (response?.error || 'Unknown error'), 'error');
+        showInventoryMessage(
+          response?.error || 'Unable to record usage.',
+          'error'
+        );
       }
     })
     .withFailureHandler(function(error) {
-      console.error('Error recording usage:', error);
+      console.error('FIFO usage error:', error);
+
       hideInventoryLoadingModal();
-      showInventoryMessage('Error recording usage: ' + (error.message || error), 'error');
+
+      if (submitButton) {
+        submitButton.disabled = false;
+      }
+
+      showInventoryMessage(
+        'Error recording usage: ' +
+        (error.message || error),
+        'error'
+      );
     })
     .recordInventoryUsage(formData);
 }
 
-// New function: Show "Recording usage..." loading modal
+
+// ============================================
+// RECORDING USAGE LOADING MODAL
+// ============================================
+
 function showRecordingUsageLoading() {
   let modal = document.getElementById('recordingUsageModal');
-  
+
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'recordingUsageModal';
+
     modal.style.cssText = `
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0,0,0,0.7);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 3002;
       pointer-events: auto;
     `;
+
     document.body.appendChild(modal);
   }
-  
+
   modal.innerHTML = `
-    <div style="background: white; padding: 35px 45px; border-radius: 16px; text-align: center; min-width: 280px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-      <div style="width: 50px; height: 50px; border: 4px solid #e2e8f0; border-top: 4px solid #4361ee; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 20px auto;"></div>
-      <div style="font-size: 18px; font-weight: 600; color: #1f2937; margin-bottom: 8px;">
-        <i class="fas fa-box-open" style="color: #4361ee; margin-right: 8px;"></i>
+    <div style="
+      background:white;
+      padding:35px 45px;
+      border-radius:16px;
+      text-align:center;
+      min-width:280px;
+      box-shadow:0 10px 25px rgba(0,0,0,0.2);
+    ">
+      <div style="
+        width:50px;
+        height:50px;
+        border:4px solid #e2e8f0;
+        border-top:4px solid #4361ee;
+        border-radius:50%;
+        animation:spin 0.8s linear infinite;
+        margin:0 auto 20px auto;
+      "></div>
+
+      <div style="
+        font-size:18px;
+        font-weight:600;
+        color:#1f2937;
+        margin-bottom:8px;
+      ">
         Recording Usage...
       </div>
-      <div style="font-size: 13px; color: #6b7280;">
-        Please wait while we process your request
+
+      <div style="font-size:13px;color:#6b7280;">
+        Processing FIFO stock allocations.
       </div>
     </div>
   `;
-  
+
   modal.style.display = 'flex';
-  
-  // Ensure spin animation exists
+
   if (!document.querySelector('#recording-spinner-style')) {
     const style = document.createElement('style');
+
     style.id = 'recording-spinner-style';
+
     style.textContent = `
       @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
+        0% { transform:rotate(0deg); }
+        100% { transform:rotate(360deg); }
       }
     `;
+
     document.head.appendChild(style);
   }
 }
 
-// Override hideInventoryLoadingModal to also hide recording modal
+
+// ============================================
+// HIDE LOADING MODALS
+// ============================================
+
 function hideInventoryLoadingModal() {
-  const modal = document.getElementById('inventoryLoadingModal');
-  if (modal) modal.style.display = 'none';
-  
-  const recordingModal = document.getElementById('recordingUsageModal');
-  if (recordingModal) recordingModal.style.display = 'none';
+  const modal =
+    document.getElementById('inventoryLoadingModal');
+
+  if (modal) {
+    modal.style.display = 'none';
+  }
+
+  const recordingModal =
+    document.getElementById('recordingUsageModal');
+
+  if (recordingModal) {
+    recordingModal.style.display = 'none';
+  }
 }
 
+
+// ============================================
+// USAGE SUCCESS MODAL
+// ============================================
+
 function showSuccessModalUsage(message, callback) {
-  // Hide any loading modals first
   hideInventoryLoadingModal();
-  
+
   let modal = document.getElementById('successModalUsage');
-  
+
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'successModalUsage';
     modal.className = 'success-modal-usage';
+
     document.body.appendChild(modal);
   }
-  
-  const htmlMessage = message.split('\n').map(function(line) {
-    return escapeHtml(line);
-  }).join('<br>');
-  
+
+  const htmlMessage = message
+    .split('\n')
+    .map(function(line) {
+      return escapeHtml(line);
+    })
+    .join('<br>');
+
   modal.innerHTML = `
     <div class="success-modal-content-usage">
+
       <div class="success-modal-icon-usage">
         <i class="fas fa-check-circle"></i>
       </div>
-      <div class="success-modal-message-usage">${htmlMessage}</div>
-      <button class="success-modal-btn-usage" onclick="closeSuccessModalUsage(true)">
+
+      <div class="success-modal-message-usage">
+        ${htmlMessage}
+      </div>
+
+      <button
+        class="success-modal-btn-usage"
+        onclick="closeSuccessModalUsage(true)">
         Close
       </button>
+
     </div>
   `;
-  
+
   modal.style.display = 'flex';
-  
-  // Store callback for later
+
   window._usageSuccessCallback = callback;
 }
 
+
+// ============================================
+// CLOSE SUCCESS MODAL
+// ============================================
+
 function closeSuccessModalUsage(executeCallback) {
   const modal = document.getElementById('successModalUsage');
-  if (modal) modal.style.display = 'none';
-  
-  if (executeCallback && typeof window._usageSuccessCallback === 'function') {
-    window._usageSuccessCallback();
-    window._usageSuccessCallback = null;
+
+  if (modal) {
+    modal.style.display = 'none';
+  }
+
+  const callback = window._usageSuccessCallback;
+
+  window._usageSuccessCallback = null;
+
+  if (
+    executeCallback &&
+    typeof callback === 'function'
+  ) {
+    callback();
   }
 }
 
