@@ -5,6 +5,7 @@
 
   <!-- New Inventory Form -->
   <form id="newInventoryForm" onsubmit="event.preventDefault(); submitNewInventory();">
+
     <!-- First Row: Category, Date, Inventory Code -->
     <div class="form-row-three">
       <div class="form-group">
@@ -33,38 +34,91 @@
       <div class="form-row-two">
         <div class="form-group">
           <label for="categoryName">Category Name:</label>
-          <input type="text" id="categoryName" placeholder="e.g., Blue Pen">
+          <input type="text" id="categoryName"
+            placeholder="e.g., Blue Pen">
         </div>
+
         <div class="form-group">
           <label for="categoryCode">Main Code:</label>
-          <input type="text" id="categoryCode" readonly placeholder="Auto-generated (INVEN01)">
+          <input type="text" id="categoryCode" readonly
+            placeholder="Auto-generated (INVEN01)">
         </div>
       </div>
+
       <div class="form-group">
         <label for="categoryDescription">Description:</label>
-        <textarea id="categoryDescription" placeholder="Category description" rows="2"></textarea>
+        <textarea id="categoryDescription"
+          placeholder="Category description" rows="2"></textarea>
       </div>
     </div>
 
-    <!-- Second Row: Cost, Quantity, Unit Price -->
+    <!-- Second Row: Total Cost, Quantity, Tax Rate -->
     <div class="form-row-three">
+
       <div class="form-group">
         <label for="newTotalCost">Total Cost (GHc):</label>
-        <input type="number" id="newTotalCost" step="0.01" placeholder="0.00" oninput="calculateUnitPrice()">
+        <input type="number" id="newTotalCost"
+          step="0.01" min="0"
+          placeholder="0.00"
+          oninput="calculateUnitPrice()">
       </div>
+
       <div class="form-group">
         <label for="newQuantity">Quantity:</label>
-        <input type="number" id="newQuantity" step="1" placeholder="0" oninput="calculateUnitPrice()">
+        <input type="number" id="newQuantity"
+          step="1" min="1"
+          placeholder="0"
+          oninput="calculateUnitPrice()">
       </div>
+
+      <div class="form-group">
+        <label for="newTaxRate">Tax Rate (%):</label>
+        <input type="number" id="newTaxRate"
+          step="0.01" min="0"
+          placeholder="0.00"
+          value="0"
+          oninput="calculateUnitPrice()">
+      </div>
+
+    </div>
+
+    <!-- Third Row: Tax Amount, Total Including Tax, Unit Price -->
+    <div class="form-row-three">
+
+      <div class="form-group">
+        <label for="newTaxAmount">Tax Amount (GHc):</label>
+        <input type="number" id="newTaxAmount"
+          step="0.01"
+          value="0.00"
+          readonly
+          placeholder="0.00">
+      </div>
+
+      <div class="form-group">
+        <label for="newTotalIncludingTax">
+          Total Including Tax (GHc):
+        </label>
+        <input type="number" id="newTotalIncludingTax"
+          step="0.01"
+          value="0.00"
+          readonly
+          placeholder="0.00">
+      </div>
+
       <div class="form-group">
         <label for="newUnitPrice">Unit Price (GHc):</label>
-        <input type="number" id="newUnitPrice" step="0.01" readonly placeholder="0.00">
+        <input type="number" id="newUnitPrice"
+          step="0.01"
+          readonly
+          placeholder="0.00">
       </div>
+
     </div>
 
     <button type="submit" class="submit-btn">
       <i class="fas fa-plus"></i> Add Inventory
     </button>
+
   </form>
 </div>
 
@@ -72,12 +126,14 @@
 <div class="modal" id="messageModal" style="display: none;">
   <div class="modal-content">
     <div id="modalMessage"></div>
-    <button class="modal-close-btn" onclick="closeInventoryModal()">Close</button>
+    <button class="modal-close-btn"
+      onclick="closeInventoryModal()">Close</button>
   </div>
 </div>
 
 <!-- Loading Modal -->
-<div class="inventory-loading-modal" id="inventoryLoadingModal" style="display: none;">
+<div class="inventory-loading-modal"
+  id="inventoryLoadingModal" style="display: none;">
   <div class="loading-modal-content">
     <div class="loading-spinner"></div>
     <p>Processing...</p>
@@ -389,3 +445,4 @@
     }
   }
 </style>
+
